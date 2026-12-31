@@ -14,28 +14,31 @@ test.describe('Hybrid Web + API Flows (E2E)', () => {
     let createdMessageId: number | undefined;
 
     try {
-      // 1. Submit enquiry via UI
-      await homePage.open();
-      await homePage.submitContactForm(payload);
-      await homePage.expectContactSubmitted(payload.name);
+      await test.step('Submit contact enquiry via UI', async () => {
+        await homePage.open();
+        await homePage.submitContactForm(payload);
+        await homePage.expectContactSubmitted(payload.name);
+      });
 
-      // 2. Verify persistence via API
-      const listResponse = await messagesClient.getAllMessages();
-      expect(listResponse.status()).toBe(200);
-      const listBody: MessageListResponse = await listResponse.json();
-      const created = listBody.messages.find(
-        (m) => m.subject === payload.subject && m.name === payload.name,
-      );
-      expect(created).toBeDefined();
-      createdMessageId = created?.id;
-    } finally {
-      // 3. Always clean up via API
-      if (createdMessageId !== undefined) {
-        const deleteResponse = await messagesClient.deleteMessage(
-          createdMessageId,
-          authToken,
+      await test.step('Verify contact message persists via API', async () => {
+        const listResponse = await messagesClient.getAllMessages();
+        expect(listResponse.status()).toBe(200);
+        const listBody: MessageListResponse = await listResponse.json();
+        const created = listBody.messages.find(
+          (m) => m.subject === payload.subject && m.name === payload.name,
         );
-        expect(deleteResponse.status()).toBe(202);
+        expect(created).toBeDefined();
+        createdMessageId = created?.id;
+      });
+    } finally {
+      if (createdMessageId !== undefined) {
+        await test.step('Clean up contact message via API', async () => {
+          const deleteResponse = await messagesClient.deleteMessage(
+            createdMessageId!,
+            authToken,
+          );
+          expect(deleteResponse.status()).toBe(202);
+        });
       }
     }
   });
@@ -52,34 +55,37 @@ test.describe('Hybrid Web + API Flows (E2E)', () => {
     let seededRoomId: number | undefined;
 
     try {
-      // 1. Seed room via API
-      const createResponse = await roomsClient.createRoom(payload, authToken);
-      expect(createResponse.status()).toBe(201);
+      await test.step('Seed room via API', async () => {
+        const createResponse = await roomsClient.createRoom(payload, authToken);
+        expect(createResponse.status()).toBe(201);
 
-      const listResponse = await roomsClient.getAllRooms();
-      const listBody: RoomListResponse = await listResponse.json();
-      const seededRoom = listBody.rooms.find(
-        (r) => r.roomName === payload.roomName,
-      );
-      expect(seededRoom).toBeDefined();
-      seededRoomId = seededRoom?.roomid;
-
-      // 2. Verify seeded room renders in the Admin dashboard UI
-      await adminLoginPage.open();
-      await adminLoginPage.login(
-        envConfig.adminUsername,
-        envConfig.adminPassword,
-      );
-      await adminDashboardPage.expectLoaded();
-      await adminDashboardPage.expectRoomVisible(payload.roomName);
-    } finally {
-      // 3. Always clean up seeded room
-      if (seededRoomId !== undefined) {
-        const deleteResponse = await roomsClient.deleteRoom(
-          seededRoomId,
-          authToken,
+        const listResponse = await roomsClient.getAllRooms();
+        const listBody: RoomListResponse = await listResponse.json();
+        const seededRoom = listBody.rooms.find(
+          (r) => r.roomName === payload.roomName,
         );
-        expect(deleteResponse.status()).toBe(202);
+        expect(seededRoom).toBeDefined();
+        seededRoomId = seededRoom?.roomid;
+      });
+
+      await test.step('Verify seeded room in Admin UI', async () => {
+        await adminLoginPage.open();
+        await adminLoginPage.login(
+          envConfig.adminUsername,
+          envConfig.adminPassword,
+        );
+        await adminDashboardPage.expectLoaded();
+        await adminDashboardPage.expectRoomVisible(payload.roomName);
+      });
+    } finally {
+      if (seededRoomId !== undefined) {
+        await test.step('Clean up seeded room via API', async () => {
+          const deleteResponse = await roomsClient.deleteRoom(
+            seededRoomId!,
+            authToken,
+          );
+          expect(deleteResponse.status()).toBe(202);
+        });
       }
     }
   });
