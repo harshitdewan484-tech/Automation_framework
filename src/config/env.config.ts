@@ -17,6 +17,8 @@ export interface EnvConfig {
   webBaseUrl: string;
   apiBaseUrl: string;
   apiToken?: string;
+  adminUsername: string;
+  adminPassword: string;
   headless: boolean;
   timeout: number;
   logLevel: string;
@@ -24,9 +26,11 @@ export interface EnvConfig {
 
 export const envConfig: EnvConfig = {
   env: targetEnv,
-  webBaseUrl: process.env.WEB_BASE_URL ?? 'https://playwright.dev',
-  apiBaseUrl: process.env.API_BASE_URL ?? 'https://jsonplaceholder.typicode.com',
+  webBaseUrl: process.env.WEB_BASE_URL ?? 'https://automationintesting.online',
+  apiBaseUrl: process.env.API_BASE_URL ?? 'https://automationintesting.online',
   apiToken: process.env.API_TOKEN || undefined,
+  adminUsername: process.env.ADMIN_USERNAME ?? 'admin',
+  adminPassword: process.env.ADMIN_PASSWORD ?? 'password',
   headless: (process.env.HEADLESS ?? 'true').toLowerCase() !== 'false',
   timeout: Number(process.env.DEFAULT_TIMEOUT ?? 30_000),
   logLevel: (process.env.LOG_LEVEL ?? 'info').toLowerCase(),

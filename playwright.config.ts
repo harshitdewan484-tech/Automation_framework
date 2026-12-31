@@ -3,6 +3,7 @@ import { envConfig } from './src/config/env.config';
 
 export default defineConfig({
   testDir: './tests',
+  testIgnore: ['**/seed.spec.ts'],
   outputDir: './test-results',
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
